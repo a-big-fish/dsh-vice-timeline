@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1800, initial-scale=1">
+<title>Vice Timeline — illustrative preview</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --sidebar-fill: #f7f8fa;
+    --line: #e3e6ec;
+    --label-primary: #1e2430;
+    --label-secondary: #747d8c;
+    --label-tertiary: #7d8696;
+    --brand: #2f6fe4;
+    --warn: #e39a16;
+    --success: #20a857;
+    --error: #dd3a3a;
+    --font: "Segoe UI Variable Text", "Segoe UI", "Inter", "Microsoft YaHei UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 1800px; height: 1120px; overflow: hidden; background: #e9ecf1; }
+  body { font-family: var(--font); color: var(--label-primary); font-size: 13px; line-height: 20px; -webkit-font-smoothing: antialiased; }
+  button { font-family: inherit; }
+  .ic { width: 16px; height: 16px; display: block; flex: none; }
+  .window { position: relative; width: 1800px; height: 1120px; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; }
+  .titlebar { flex: none; height: 38px; display: flex; align-items: center; gap: 22px; padding: 0 18px; background: #f5f6f8; border-bottom: 1px solid #e8eaf0; color: #697180; font-size: 12px; font-weight: 500; }
+  .titlebar .menus { display: flex; gap: 18px; margin-left: 12px; }
+  .titlebar .win-title { margin-left: auto; color: #8a92a0; font-weight: 400; letter-spacing: .01em; }
+  .app { flex: 1; min-height: 0; display: grid; grid-template-columns: 280px 300px 1fr; background: #fff; }
+
+  /* Native sidebar */
+  .native-sidebar { min-width: 0; background: var(--sidebar-fill); border-right: 0.5px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 19px 18px 8px; color: #11151c; }
+  .brand-glyph { width: 30px; height: 21px; flex: none; color: #11151c; }
+  .brand-word { font-size: 20px; line-height: 24px; font-weight: 720; letter-spacing: -0.55px; }
+  .brand-badge { font-size: 8px; font-weight: 800; letter-spacing: .45px; color: #fff; background: #1d222b; border-radius: 4px; padding: 3px 4px; line-height: 10px; transform: translateY(-2px); }
+  .new-chat { margin: 11px 12px 8px; height: 42px; border: 1px solid #d9dde5; border-radius: 12px; background: #fff; color: #232b38; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; font-weight: 600; box-shadow: 0 1px 2px rgba(20, 30, 50, .05); }
+  .primary-nav { padding: 2px 10px 6px; display: flex; flex-direction: column; gap: 1px; }
+  .nav-row { height: 32px; border-radius: 8px; display: flex; align-items: center; gap: 10px; padding: 0 8px; color: #323946; font-size: 13px; font-weight: 500; }
+  .nav-row .ic { width: 17px; height: 17px; color: #444c5c; }
+  .ws-head { flex: none; height: 36px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 16px; margin-top: 4px; color: var(--label-secondary); }
+  .ws-head-label { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: #7c8594; }
+  .ws-iconbtn { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; padding: 0; border-radius: 8px; color: #7f8795; flex: none; }
+  .ws-iconbtn .ic { width: 15px; height: 15px; }
+  .ws-iconbtn.vt-toggle { color: #2c3443; }
+  .ws-list { flex: 1; min-height: 0; padding: 0 8px 10px; overflow: hidden; position: relative; }
+  .ws-list::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 55px; background: linear-gradient(180deg, rgba(247,248,250,0), var(--sidebar-fill) 80%); pointer-events: none; }
+  .ws-group { margin: 0 0 2px; }
+  .ws-header { height: 31px; display: flex; align-items: center; gap: 8px; padding: 0 8px; color: #343c4b; font-size: 13px; font-weight: 500; border-radius: 8px; }
+  .ws-header .ic { width: 16px; height: 16px; color: #737c8b; }
+  .ws-header.current .ic { color: var(--brand); }
+  .ws-header.current .ws-name { color: #202838; font-weight: 650; }
+  .ws-session { height: 31px; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 20px; color: #2d3441; border-radius: 8px; font-size: 13px; }
+  .ws-session .ws-leading { width: 8px; height: 8px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+  .ws-session .ws-dot { width: 6px; height: 6px; border-radius: 50%; display: block; }
+  .ws-session .ws-dot.running { background: var(--brand); }
+  .ws-session .ws-dot.success { background: var(--success); }
+  .ws-session .ws-dot.warn { background: var(--warn); }
+  .ws-session .ws-title { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .ws-session .ws-time { flex: none; color: #8a92a1; font-size: 11px; padding-left: 4px; }
+  .ws-session.current { background: #e8eaee; font-weight: 650; color: #1d2430; }
+  .ws-session.current .ws-time { color: #7e8694; }
+  .ws-more { height: 28px; display: flex; align-items: center; padding: 0 8px 0 28px; color: #8a92a1; font-size: 11px; }
+  .sidebar-foot { flex: none; height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 17px; color: #333b48; font-size: 12px; border-top: 0.5px solid #e8eaf0; background: rgba(247,248,250,.96); }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(145deg, #dfe4ec, #c2cad6); display: inline-flex; align-items: center; justify-content: center; color: #6c7688; }
+  .avatar .ic { width: 14px; height: 14px; }
+
+  /* Vice Timeline column, matching the plugin styling */
+  .vice-timeline { min-width: 0; display: flex; flex-direction: column; overflow: hidden; padding-left: 4px; background: var(--sidebar-fill); border-right: 0.5px solid var(--line); }
+  .vt-header { flex: none; display: flex; flex-direction: column; gap: 12px; padding: 18px 12px 12px; }
+  .vt-heading { display: flex; align-items: center; gap: 8px; min-height: 24px; width: fit-content; max-width: 100%; margin: -2px -4px; padding: 2px 4px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .vt-heading-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; color: var(--brand); }
+  .vt-heading-icon .ic { width: 18px; height: 18px; }
+  .vt-title { margin: 0; font-size: 14px; font-weight: 650; line-height: 20px; color: var(--label-primary); }
+  .vt-tabs { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(30, 36, 48, .06); }
+  .vt-tab { flex: 1 1 0; min-width: 0; height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--label-secondary); font: inherit; font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap; }
+  .vt-tab.active { color: var(--label-primary); background: #fbfcfd; box-shadow: 0 0 0 0.5px var(--line), 0 1px 2px rgba(30,36,48,.12); }
+  .vt-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 16px; padding: 0 5px; border-radius: 999px; background: rgba(30,36,48,.07); color: var(--label-secondary); font-size: 10px; font-weight: 650; line-height: 16px; font-variant-numeric: tabular-nums; }
+  .vt-tab.active .vt-count { color: var(--brand); background: rgba(47,111,228,.12); }
+  .vt-body { flex: 1; min-height: 0; padding: 2px 8px 14px; }
+  .vt-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+  .vt-row { position: relative; display: flex; flex-direction: column; gap: 3px; width: 100%; min-width: 0; margin: 0; padding: 8px 10px 8px 9px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .vt-row.current { background: rgba(47,111,228,.10); }
+  .vt-row.current::before { content: ""; position: absolute; left: 2px; top: 12px; bottom: 12px; width: 2px; border-radius: 999px; background: var(--brand); }
+  .vt-row-meta { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--label-secondary); font-size: 11px; line-height: 16px; }
+  .vt-row-workspace { flex: 0 1 auto; max-width: 100%; min-width: 0; display: inline-flex; align-items: center; gap: 3px; overflow: hidden; white-space: nowrap; height: 17px; padding: 0 5px; border-radius: 4px; background: rgba(30,36,48,.06); color: var(--label-secondary); font-size: 10px; font-weight: 500; line-height: 17px; }
+  .vt-row.current .vt-row-workspace { color: var(--label-primary); background: rgba(30,36,48,.08); }
+  .vt-row-workspace-icon { flex: none; display: inline-flex; align-items: center; color: inherit; }
+  .vt-row-workspace-icon .ic { width: 10px; height: 10px; }
+  .vt-row-workspace-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vt-row-state { flex: none; margin-left: auto; font-size: 11px; font-weight: 500; white-space: nowrap; color: var(--label-secondary); }
+  .vt-row.current .vt-row-state { color: var(--label-primary); }
+  .vt-row-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .vt-dot-slot { flex: none; width: 8px; height: 8px; display: inline-flex; align-items: center; justify-content: center; }
+  .vt-dot { display: block; width: 6px; height: 6px; border-radius: 50%; }
+  .vt-dot.running { background: var(--brand); }
+  .vt-dot.success { background: var(--success); }
+  .vt-dot.warn { background: var(--warn); }
+  .vt-row-title { flex: 1; min-width: 0; overflow: hidden; color: var(--label-primary); font-size: 13px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+  .vt-row.current .vt-row-title { font-weight: 650; }
+  .vt-row-time { flex: none; color: var(--label-secondary); font-size: 11px; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .vt-row.current .vt-row-time { color: var(--label-primary); }
+  .vt-note { margin: 18px 5px 0; color: #8a92a1; font-size: 11px; line-height: 16px; }
+
+  /* Conversation area */
+  .conversation { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #fff; position: relative; }
+  .conv-head { flex: none; padding: 15px 28px 0; border-bottom: 0.5px solid #e7eaf0; }
+  .conv-head-top { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+  .conv-title { font-size: 15px; line-height: 22px; font-weight: 650; letter-spacing: -0.1px; color: #1d2430; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .conv-right { margin-left: auto; display: flex; align-items: center; gap: 9px; color: #9299a7; }
+  .conv-right .ic { width: 15px; height: 15px; }
+  .conv-tabs { display: flex; gap: 24px; margin-top: 13px; align-items: center; }
+  .conv-tab { position: relative; padding: 0 0 9px; font-size: 13px; color: #747d8c; font-weight: 500; }
+  .conv-tab.active { color: #235bc5; font-weight: 650; }
+  .conv-tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -0.5px; height: 2px; border-radius: 2px 2px 0 0; background: #2f6fe4; }
+  .conv-body { flex: 1; min-height: 0; padding: 34px 120px 18px 90px; overflow: hidden; }
+  .msg-label { color: #8b93a1; font-size: 11px; margin-bottom: 5px; display: flex; align-items: center; gap: 5px; }
+  .msg-label .avatar { width: 17px; height: 17px; }
+  .msg-label .avatar .ic { width: 10px; height: 10px; }
+  .user-message { display: flex; flex-direction: column; align-items: flex-end; margin-bottom: 27px; }
+  .user-bubble { max-width: 650px; padding: 12px 17px; border-radius: 17px 17px 5px 17px; background: #f0f2f6; color: #27303e; font-size: 14px; line-height: 23px; }
+  .assistant-message { max-width: 750px; }
+  .assistant-text { color: #27303e; font-size: 14px; line-height: 24px; }
+  .assistant-text p { margin: 0 0 10px; }
+  .plan-card { margin-top: 16px; border: 0.5px solid #e1e5ec; border-radius: 12px; padding: 13px 16px 11px; background: #fbfcfd; box-shadow: 0 1px 2px rgba(30,40,65,.03); }
+  .plan-title { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #596171; font-weight: 650; margin-bottom: 7px; }
+  .plan-row { display: flex; align-items: flex-start; gap: 9px; padding: 5px 0; color: #313947; font-size: 13px; line-height: 20px; }
+  .check { width: 15px; height: 15px; border-radius: 5px; flex: none; margin-top: 2px; border: 1.3px solid #b9c1ce; background: #fff; display: inline-flex; align-items: center; justify-content: center; }
+  .check.done { background: #2f6fe4; border-color: #2f6fe4; color: #fff; }
+  .check.done .ic { width: 10px; height: 10px; }
+  .composer-wrap { flex: none; padding: 0 80px 22px 90px; }
+  .composer { border: 1px solid #dfe3ea; background: #fff; border-radius: 17px; padding: 13px 15px 11px 17px; min-height: 82px; box-shadow: 0 3px 14px rgba(27, 42, 74, .05); display: flex; flex-direction: column; }
+  .composer-hint { color: #98a0ae; font-size: 13px; flex: 1; }
+  .composer-tools { display: flex; align-items: center; gap: 9px; color: #8c95a4; margin-top: 12px; }
+  .composer-tools .ic { width: 16px; height: 16px; }
+  .send-btn { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; background: #e8ecf3; color: #9ca4b2; display: inline-flex; align-items: center; justify-content: center; }
+  .demo-badge { position: absolute; right: 26px; bottom: 17px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 0.5px solid #e0e4eb; background: #f7f9fc; color: #8891a0; font-size: 11px; line-height: 16px; }
+  .demo-badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #97a1b2; }
+
+  /* Mock of the native session context menu, only for the second preview image */
+  .native-menu { display: none; position: absolute; z-index: 50; left: 455px; top: 286px; width: 256px; padding: 6px; border-radius: 12px; background: #fff; border: 0.5px solid #d8dce5; box-shadow: 0 8px 30px rgba(20, 30, 55, .18), 0 2px 5px rgba(20,30,55,.07); font-size: 13px; color: #2e3644; }
+  body.show-menu .native-menu { display: block; }
+  .mi { height: 32px; display: flex; align-items: center; gap: 9px; padding: 0 9px; border-radius: 7px; white-space: nowrap; }
+  .mi .ic { width: 15px; height: 15px; color: #697486; }
+  .mi .mk { margin-left: auto; color: #8d96a4; font-size: 11px; letter-spacing: .01em; }
+  .mi.danger { color: #c33d3d; }
+  .mi.danger .ic { color: #c33d3d; }
+  .menu-sep { height: 1px; background: #e9ebf0; margin: 5px 5px; }
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.2v9.6M3.2 8h9.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="6.8" cy="6.8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.45"/><path d="m10 10 3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 16 16"><path d="M2.2 4h11.6M2.2 8h11.6M2.2 12h11.6" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/><circle cx="5.4" cy="4" r="1.25" fill="currentColor"/><circle cx="10.4" cy="8" r="1.25" fill="currentColor"/><circle cx="5.6" cy="12" r="1.25" fill="currentColor"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 16 16"><path d="M1.8 4.2c0-.6.5-1.1 1.1-1.1h2.2l1.4 1.5h5.8c.6 0 1.1.5 1.1 1.1v5.8c0 .6-.5 1.1-1.1 1.1H2.9c-.6 0-1.1-.5-1.1-1.1V4.2Z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="M8 7.1v4M6 9.1h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-chevrons-left" viewBox="0 0 16 16"><path d="M8 3.5 4 8l4 4.5M12 3.5 8 8l4 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M1.8 4.1c0-.65.52-1.17 1.17-1.17h2.42l1.48 1.55h6.13c.65 0 1.17.52 1.17 1.17v6.15c0 .65-.52 1.17-1.17 1.17H2.97c-.65 0-1.17-.52-1.17-1.17V4.1Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-puzzle" viewBox="0 0 18 18"><path d="M6.4 2.6a1.6 1.6 0 0 1 3.2 0V4h2.1a1 1 0 0 1 1 1v2.1h1.1a1.6 1.6 0 0 1 0 3.2h-1.1V13a1 1 0 0 1-1 1h-2.2v-1.3a1.6 1.6 0 0 0-3.2 0V14H4.1a1 1 0 0 1-1-1V4.9a1 1 0 0 1 1-1h2.3V2.6Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 5.4v3.9l2.5 1.55" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 18 18"><rect x="3.4" y="2.5" width="11.2" height="13" rx="1.7" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="M6.2 6.1h5.6M6.2 9h5.6M6.2 11.9h3.8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 18 18"><rect x="3" y="3" width="4.4" height="4.4" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="10.6" y="3" width="4.4" height="4.4" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="10.6" width="4.4" height="4.4" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="10.6" y="10.6" width="4.4" height="4.4" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+  <symbol id="i-timeline" viewBox="0 0 16 16"><path d="M3 3.5v9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="3" cy="5" r="1.35" fill="currentColor"/><circle cx="3" cy="10.6" r="1.35" fill="currentColor"/><path d="M6.5 5h6.3M6.5 10.6h4.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 16 16"><circle cx="8" cy="5.1" r="2.6" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="M2.8 14c.25-3 2.25-4.45 5.2-4.45S13 11 13.2 14" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 12 12"><path d="m2.2 6.2 2.4 2.4 5.2-5.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 16 16"><path d="m5.2 2.7 8.1 8.1-2.4.7-2.2 2.1-1.3-3-2.8-2.8.9-2.1-.3-3Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="m4.8 11.3-2.5 2.4" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></symbol>
+  <symbol id="i-rename" viewBox="0 0 16 16"><path d="m3 11.9.5-2.9 6.9-6.9 2.5 2.5-6.9 6.9-3 .4Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="m9.4 3.4 2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 16 16"><rect x="2" y="3.6" width="12" height="8.8" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="m2.6 4.5 5.4 4.2 5.4-4.2" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></symbol>
+  <symbol id="i-fork" viewBox="0 0 16 16"><circle cx="4" cy="3.6" r="1.6" fill="none" stroke="currentColor" stroke-width="1.25"/><circle cx="12" cy="3.6" r="1.6" fill="none" stroke="currentColor" stroke-width="1.25"/><circle cx="8" cy="12.4" r="1.6" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="M4 5.2c0 4.2 4 4.7 4 5.6M12 5.2c0 4.2-4 4.7-4 5.6" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.3" width="7.8" height="8.1" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="M10.6 3.6a1.2 1.2 0 0 0-1.1-.9H3.6a1.2 1.2 0 0 0-1.2 1.2v5.7c0 .5.25.8.8 1" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></symbol>
+  <symbol id="i-external" viewBox="0 0 16 16"><path d="M8.2 2.8h5v5M13 3 7.4 8.6M11.2 9.2v2.7c0 .7-.6 1.3-1.3 1.3H3.5c-.7 0-1.3-.6-1.3-1.3V5.5c0-.7.6-1.3 1.3-1.3h2.6" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="3.4" rx=".9" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="M3 6.4v5.8c0 .7.6 1.2 1.2 1.2h7.6c.6 0 1.2-.55 1.2-1.2V6.4M6.2 9.4h3.6" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 16 16"><circle cx="3.4" cy="8" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="12.6" cy="8" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-share" viewBox="0 0 16 16"><path d="M6 3.8H3.6c-.6 0-1 .45-1 1v7.3c0 .6.4 1 1 1h7.3c.55 0 1-.4 1-1V10M9.7 2.8h3.5v3.5M12.8 3.1 7.7 8.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 16 16"><path d="M8 12.5V3.6M4.4 7.1 8 3.5l3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-whale" viewBox="0 0 34 24"><path d="M3 14.2c.8-6.1 5.1-9.4 11.7-9.4 4.7 0 8.1 1.7 10.4 5 .9-1.2 2-2 3.3-2.5-.5 1.6-.3 3 .7 4.3-1.1.5-2.1.7-3.2.5-.8 4.5-4.5 7.8-10.2 8.4-5.2.6-10.1-1.3-12.7-6.3Z" fill="currentColor"/><circle cx="21.5" cy="10.2" r="1.25" fill="#f7f8fa"/><path d="M12.5 17.3c2.4 2.1 5.3 2.7 8.7 1.7" fill="none" stroke="#f7f8fa" stroke-width="1.4" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="window">
+  <div class="titlebar">
+    <span style="display:inline-flex;width:17px;height:17px;border:1.3px solid #7c8696;border-radius:4px"></span>
+    <span class="menus"><span>File</span><span>Edit</span><span>View</span></span>
+    <span class="win-title">DeepSeek Harness</span>
+  </div>
+  <div class="app">
+    <aside class="native-sidebar">
+      <div class="brand">
+        <svg class="brand-glyph" viewBox="0 0 34 24" aria-hidden="true"><use href="#i-whale"></use></svg>
+        <span class="brand-word">deepseek</span><span class="brand-badge">HARNESS</span>
+      </div>
+      <button class="new-chat"><svg class="ic" style="width:14px;height:14px"><use href="#i-plus"></use></svg>New chat</button>
+      <div class="primary-nav">
+        <div class="nav-row"><svg class="ic"><use href="#i-puzzle"></use></svg>Plugins</div>
+        <div class="nav-row"><svg class="ic"><use href="#i-clock"></use></svg>Scheduled tasks</div>
+        <div class="nav-row"><svg class="ic"><use href="#i-doc"></use></svg>Context insight</div>
+        <div class="nav-row"><svg class="ic"><use href="#i-grid"></use></svg>More</div>
+      </div>
+      <div class="ws-head">
+        <span class="ws-head-label">Workspaces</span>
+        <button class="ws-iconbtn" aria-label="Search sessions"><svg class="ic"><use href="#i-search"></use></svg></button>
+        <button class="ws-iconbtn" aria-label="View options"><svg class="ic"><use href="#i-sliders"></use></svg></button>
+        <button class="ws-iconbtn" aria-label="Add workspace"><svg class="ic"><use href="#i-folder-plus"></use></svg></button>
+        <button class="ws-iconbtn vt-toggle" aria-label="Collapse Vice Timeline"><svg class="ic"><use href="#i-chevrons-left"></use></svg></button>
+      </div>
+      <div class="ws-list" id="wsList"></div>
+      <div class="sidebar-foot"><span class="avatar"><svg class="ic"><use href="#i-user"></use></svg></span>a-big-fish</div>
+    </aside>
+
+    <aside class="vice-timeline">
+      <div class="vt-header">
+        <button class="vt-heading" aria-label="Collapse Vice Timeline">
+          <span class="vt-heading-icon"><svg class="ic"><use href="#i-timeline"></use></svg></span>
+          <span class="vt-title">Vice Timeline</span>
+        </button>
+        <div class="vt-tabs" role="group" aria-label="Conversation range">
+          <button class="vt-tab active">Today<span class="vt-count">5</span></button>
+          <button class="vt-tab">All chats<span class="vt-count">51</span></button>
+        </div>
+      </div>
+      <div class="vt-body">
+        <ul class="vt-list" id="timelineList"></ul>
+      </div>
+    </aside>
+
+    <main class="conversation">
+      <div class="conv-head">
+        <div class="conv-head-top">
+          <div class="conv-title">Turn the sign-in page into a magic-link flow</div>
+          <div class="conv-right"><svg class="ic"><use href="#i-share"></use></svg><svg class="ic"><use href="#i-dots"></use></svg></div>
+        </div>
+        <div class="conv-tabs">
+          <span class="conv-tab active">Chat</span>
+          <span class="conv-tab">Trajectory</span>
+          <span class="conv-tab">Context</span>
+          <span class="conv-tab">Crew</span>
+          <span class="conv-tab" style="font-weight:400">…</span>
+        </div>
+      </div>
+      <div class="conv-body">
+        <div class="user-message">
+          <div class="msg-label"><span class="avatar"><svg class="ic"><use href="#i-user"></use></svg></span>You · 14:32</div>
+          <div class="user-bubble">The sign-in page still asks for a password. Can we switch to a magic-link flow and keep the existing session handoff?</div>
+        </div>
+        <div class="assistant-message">
+          <div class="msg-label"><span class="avatar" style="background:#e9f0ff"><svg class="ic" style="color:#2f6fe4"><use href="#i-timeline"></use></svg></span>DeepSeek</div>
+          <div class="assistant-text">
+            <p>I’ll replace the password step with a single-use email link and keep the session handoff intact. First I’ll trace the current auth callback and token exchange, then update the mobile client and its tests.</p>
+          </div>
+          <div class="plan-card">
+            <div class="plan-title">Plan</div>
+            <div class="plan-row"><span class="check done"><svg class="ic"><use href="#i-check"></use></svg></span>Trace the current callback and session handoff</div>
+            <div class="plan-row"><span class="check"></span>Add a single-use magic-link endpoint</div>
+            <div class="plan-row"><span class="check"></span>Update the mobile sign-in screen and cover expiry / replay cases</div>
+          </div>
+        </div>
+      </div>
+      <div class="composer-wrap">
+        <div class="composer">
+          <div class="composer-hint">Message DeepSeek…</div>
+          <div class="composer-tools">
+            <svg class="ic"><use href="#i-plus"></use></svg>
+            <svg class="ic"><use href="#i-search"></use></svg>
+            <span style="font-size:11px;color:#929baa">Workspace: orbit-mobile</span>
+            <span class="send-btn"><svg class="ic"><use href="#i-arrow-up"></use></svg></span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="native-menu" role="menu" aria-label="Session actions">
+    <div class="mi"><svg class="ic"><use href="#i-pin"></use></svg>Pin session</div>
+    <div class="mi"><svg class="ic"><use href="#i-rename"></use></svg>Rename</div>
+    <div class="mi"><svg class="ic"><use href="#i-mail"></use></svg>Mark as unread<span class="mk">Ctrl+Shift+U</span></div>
+    <div class="mi"><svg class="ic"><use href="#i-fork"></use></svg>Fork session<span class="mk">Ctrl+Alt+F</span></div>
+    <div class="mi"><svg class="ic"><use href="#i-copy"></use></svg>Copy Session ID</div>
+    <div class="mi"><svg class="ic"><use href="#i-external"></use></svg>Open in app</div>
+    <div class="menu-sep"></div>
+    <div class="mi danger"><svg class="ic"><use href="#i-archive"></use></svg>Archive session<span class="mk">Ctrl+Shift+A</span></div>
+  </div>
+  <div class="demo-badge">Illustrative preview · fictional workspaces and conversations</div>
+</div>
+
+<script>
+  const workspaces = [
+    { name: 'acme-design-system', sessions: [
+      { title: 'Unify button loading states', time: '9d' },
+      { title: 'Replace the legacy icon set', time: '12d' },
+    ]},
+    { name: 'atlas-web', sessions: [
+      { title: 'Move API docs to the new domain', time: '2d' },
+      { title: 'Repair duplicate sync retries', time: '12:46' },
+    ]},
+    { name: 'northstar-docs', sessions: [
+      { title: 'Pre-release checklist', time: '3d' },
+      { title: 'Organize release notes and migration steps', time: '13:58', state: 'success' },
+    ]},
+    { name: 'studio-ops', sessions: [
+      { title: 'Interview question bank cleanup', time: '8d' },
+    ]},
+    { name: 'orbit-mobile', current: true, sessions: [
+      { title: 'Turn the sign-in page into a magic-link flow', time: '14:32', current: true, state: 'running' },
+      { title: 'Offline cache policy review', time: 'Yesterday' },
+    ]},
+    { name: 'paper-trail', sessions: [
+      { title: 'Quarterly roadmap notes', time: '6d' },
+    ]},
+    { name: 'signal-lab', sessions: [
+      { title: 'Sampling error retrospective', time: '4d' },
+      { title: 'Weekly demo script and backup plan', time: '11:20', state: 'warn' },
+    ]},
+    { name: 'Aurora Studio', sessions: [
+      { title: 'Split the invoice export job', time: '2d' },
+      { title: 'Rework billing retry policy', time: '09:40' },
+    ]},
+    { name: 'archive-2025', collapsed: true, sessions: [] },
+  ];
+
+  const wsList = document.getElementById('wsList');
+  wsList.innerHTML = workspaces.map((group) => {
+    const rows = group.sessions.map((session) => `
+      <div class="ws-session${session.current ? ' current' : ''}">
+        <span class="ws-leading">${session.state ? `<span class="ws-dot ${session.state}"></span>` : ''}</span>
+        <span class="ws-title">${session.title}</span><span class="ws-time">${session.time}</span>
+      </div>`).join('');
+    return `<div class="ws-group">
+      <div class="ws-header${group.current ? ' current' : ''}">
+        <svg class="ic"><use href="#i-folder"></use></svg><span class="ws-name">${group.name}</span>
+      </div>${rows}
+    </div>`;
+  }).join('') + '<div class="ws-more">Show 3 more sessions</div>';
+
+  const timeline = [
+    { title: 'Turn the sign-in page into a magic-link flow', workspace: 'orbit-mobile', time: '14:32', status: 'Running', tone: 'running', current: true },
+    { title: 'Organize release notes and migration steps', workspace: 'northstar-docs', time: '13:58', status: 'Finished, unread', tone: 'success' },
+    { title: 'Repair duplicate sync retries', workspace: 'atlas-web', time: '12:46' },
+    { title: 'Weekly demo script and backup plan', workspace: 'signal-lab', time: '11:20', status: 'Waiting for approval', tone: 'warn' },
+    { title: 'Rework billing retry policy', workspace: 'Aurora Studio', time: '09:40' },
+  ];
+
+  document.getElementById('timelineList').innerHTML = timeline.map((row) => `
+    <li><button class="vt-row${row.current ? ' current' : ''}" type="button">
+      <span class="vt-row-meta">
+        <span class="vt-row-workspace"><span class="vt-row-workspace-icon"><svg class="ic"><use href="#i-folder"></use></svg></span><span class="vt-row-workspace-text">${row.workspace}</span></span>
+        ${row.status ? `<span class="vt-row-state">${row.status}</span>` : ''}
+      </span>
+      <span class="vt-row-top">
+        <span class="vt-dot-slot">${row.tone ? `<span class="vt-dot ${row.tone}"></span>` : ''}</span>
+        <span class="vt-row-title">${row.title}</span>
+        <span class="vt-row-time">${row.time}</span>
+      </span>
+    </button></li>`).join('');
+
+  if (new URLSearchParams(location.search).get('menu') === '1') {
+    document.body.classList.add('show-menu');
+    document.querySelectorAll('.vt-row')[1].style.background = 'rgba(30,36,48,.06)';
+  }
+</script>
+</body>
+</html>

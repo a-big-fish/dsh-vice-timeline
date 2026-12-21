@@ -1,0 +1,6 @@
+# Vice Timeline: the Host row only gives the bundle a plugin entry to load.
+# All visible work happens in the Client module (client.js), which mounts in
+# `shell.overlay`.
+- insert:
+    - id: vice-timeline
+      name: 'dsh-vice-timeline'
