@@ -24,6 +24,10 @@ window.__ModuleLoader__.load({
       'today.remove': '移出今日对话',
       'today.add.title': '在「今日对话」中显示这个会话（仅今天有效）',
       'today.remove.title': '从「今日对话」中移出这个会话（仅今天有效，仍保留在「所有对话」）',
+      'today.confirm.add': '确认添加',
+      'today.confirm.remove': '确认移出',
+      'today.cancel': '取消',
+      'today.confirm.hint': '再次确认后才会生效',
       'toggle.hide': '隐藏时间线',
       'toggle.show': '展开时间线',
       'heading.collapse': '点击收起 Vice Timeline',
@@ -51,6 +55,10 @@ window.__ModuleLoader__.load({
       'today.remove': 'Remove',
       'today.add.title': 'Show this chat in Today for the rest of the day',
       'today.remove.title': 'Hide this chat from Today for the rest of the day; it stays in All chats',
+      'today.confirm.add': 'Confirm',
+      'today.confirm.remove': 'Confirm',
+      'today.cancel': 'Cancel',
+      'today.confirm.hint': 'Confirm to apply this change',
       'toggle.hide': 'Hide timeline',
       'toggle.show': 'Show timeline',
       'heading.collapse': 'Collapse Vice Timeline',
@@ -221,6 +229,9 @@ window.__ModuleLoader__.load({
 .dsct-list-item--action .dsct-row {
   padding-right: 84px;
 }
+.dsct-list-item--confirm .dsct-row {
+  padding-right: 102px;
+}
 .dsct-row {
   position: relative;
   display: flex;
@@ -306,6 +317,55 @@ window.__ModuleLoader__.load({
 }
 .dsct-row-action[data-today-action="add"]:hover {
   background: color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+  color: var(--dsw-alias-brand-primary);
+}
+.dsct-row-confirm {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  z-index: 3;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.dsct-row-confirm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 24px;
+  max-width: 76px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.dsct-row-confirm-btn:hover {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+.dsct-row-confirm-btn:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -2px;
+}
+.dsct-row-confirm-btn--primary {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
+  color: var(--dsw-alias-brand-primary);
+  font-weight: 600;
+}
+.dsct-row-confirm-btn--primary:hover {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
   color: var(--dsw-alias-brand-primary);
 }
 .dsct-row-top {
@@ -504,7 +564,7 @@ window.__ModuleLoader__.load({
   50% { opacity: 0.35; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dsct-tab, .dsct-row, .dsct-row-action, .dsct-toggle, .dsct-heading { transition: none; }
+  .dsct-tab, .dsct-row, .dsct-row-action, .dsct-row-confirm-btn, .dsct-toggle, .dsct-heading { transition: none; }
   .dsct-dot--running { animation: none; }
 }
 `;
@@ -740,7 +800,8 @@ window.__ModuleLoader__.load({
     }
 
     function TimelineRow({
-      row, current, status, t, bounds, onOpen, getTriggerProps, inToday, onToggleToday,
+      row, current, status, t, bounds, onOpen, getTriggerProps, inToday, todayPending,
+      confirmRef, onRequestToday, onConfirmToday, onCancelToday,
     }) {
       const titleText = row.title + (row.workspace ? '\n' + row.workspace : '')
         + '\n' + new Date(row.updatedAt).toLocaleString()
@@ -752,7 +813,43 @@ window.__ModuleLoader__.load({
       });
       const todayActionLabel = inToday ? t('today.remove') : t('today.add');
       const todayActionTitle = inToday ? t('today.remove.title') : t('today.add.title');
-      return h('li', { className: 'dsct-list-item dsct-list-item--action' },
+      const pending = todayPending && todayPending.sessionId === row.id ? todayPending : null;
+      const actionControl = pending
+        ? h('span', {
+          className: 'dsct-row-confirm',
+          role: 'group',
+          'aria-label': pending.action === 'add' ? t('today.add') : t('today.remove'),
+        },
+        h('button', {
+          ref: confirmRef,
+          type: 'button',
+          className: 'dsct-row-confirm-btn dsct-row-confirm-btn--primary',
+          'data-today-confirm': pending.action,
+          title: t('today.confirm.hint'),
+          'aria-label': t(pending.action === 'add' ? 'today.confirm.add' : 'today.confirm.remove') + ': ' + row.title,
+          onClick: () => { onConfirmToday(row.id, pending.action); },
+        }, t(pending.action === 'add' ? 'today.confirm.add' : 'today.confirm.remove')),
+        h('button', {
+          type: 'button',
+          className: 'dsct-row-confirm-btn',
+          'data-today-cancel': '',
+          title: t('today.cancel'),
+          'aria-label': t('today.cancel') + ': ' + row.title,
+          onClick: () => { onCancelToday(row.id); },
+        }, t('today.cancel')))
+        : h('button', {
+          type: 'button',
+          className: 'dsct-row-action',
+          'data-today-action': inToday ? 'remove' : 'add',
+          'data-today-for': row.id,
+          title: todayActionTitle,
+          'aria-label': todayActionLabel + ': ' + row.title,
+          onClick: () => { onRequestToday(row.id, inToday); },
+          ...triggerProps,
+        }, todayActionLabel);
+      return h('li', {
+        className: 'dsct-list-item dsct-list-item--action' + (pending ? ' dsct-list-item--confirm' : ''),
+      },
         h('button', {
           type: 'button',
           className: 'dsct-row',
@@ -773,15 +870,7 @@ window.__ModuleLoader__.load({
             status ? h('span', { className: 'dsct-dot dsct-dot--' + status.tone, 'aria-hidden': 'true' }) : null),
           h('span', { className: 'dsct-row-title' }, row.title),
           h('span', { className: 'dsct-row-time' }, formatRowTime(row.updatedAt, bounds, t)))),
-        h('button', {
-          type: 'button',
-          className: 'dsct-row-action',
-          'data-today-action': inToday ? 'remove' : 'add',
-          title: todayActionTitle,
-          'aria-label': todayActionLabel + ': ' + row.title,
-          onClick: () => { onToggleToday(row.id); },
-          ...triggerProps,
-        }, todayActionLabel));
+        actionControl);
     }
 
     function EmptyTimeline({ mode, t, onShowAll }) {
@@ -811,12 +900,15 @@ window.__ModuleLoader__.load({
       const [prefs, setPrefs] = React.useState(readPrefs);
       const [now, setNow] = React.useState(() => Date.now());
       const [layout, setLayout] = React.useState(EMPTY_LAYOUT);
+      const [pendingToday, setPendingToday] = React.useState(null);
       const markerRef = React.useRef(null);
       const toggleRef = React.useRef(null);
       const asideRef = React.useRef(null);
       const bodyRef = React.useRef(null);
       const focusModeRef = React.useRef(null);
       const focusToggleAfterCollapseRef = React.useRef(false);
+      const confirmTodayRef = React.useRef(null);
+      const refocusTodayRef = React.useRef(null);
       const todayKey = localDayKey(now);
 
       React.useEffect(() => { writePrefs(prefs); }, [prefs]);
@@ -846,6 +938,48 @@ window.__ModuleLoader__.load({
           ? previous
           : { ...previous, todayKey, todayAdds: [], todayRemovals: [] }));
       }, [todayKey, prefs.todayKey]);
+      React.useEffect(() => {
+        if (pendingToday) {
+          if (confirmTodayRef.current) confirmTodayRef.current.focus();
+          return undefined;
+        }
+        const sessionId = refocusTodayRef.current;
+        if (!sessionId) return undefined;
+        refocusTodayRef.current = null;
+        const root = asideRef.current;
+        if (!root) return undefined;
+        const action = Array.from(root.querySelectorAll('.dsct-row-action'))
+          .find((button) => button.getAttribute('data-today-for') === sessionId);
+        if (action) {
+          action.focus();
+        } else {
+          const tab = root.querySelector('[data-dsct-tab="' + prefs.mode + '"]');
+          if (tab) tab.focus();
+        }
+        return undefined;
+      }, [pendingToday, prefs.todayAdds, prefs.todayRemovals, prefs.mode]);
+      React.useEffect(() => {
+        if (!pendingToday) return undefined;
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') return;
+          event.preventDefault();
+          event.stopPropagation();
+          refocusTodayRef.current = pendingToday.sessionId;
+          setPendingToday(null);
+        };
+        document.addEventListener('keydown', onKeyDown, true);
+        return () => document.removeEventListener('keydown', onKeyDown, true);
+      }, [pendingToday]);
+      React.useEffect(() => {
+        if (!pendingToday) return undefined;
+        const onPointerDown = (event) => {
+          const target = event.target;
+          if (target && target.closest && target.closest('.dsct-row-confirm')) return;
+          setPendingToday(null);
+        };
+        document.addEventListener('pointerdown', onPointerDown, true);
+        return () => document.removeEventListener('pointerdown', onPointerDown, true);
+      }, [pendingToday]);
 
       const setMode = (mode) => {
         setPrefs((previous) => (previous.mode === mode ? previous : { ...previous, mode }));
@@ -887,8 +1021,17 @@ window.__ModuleLoader__.load({
           };
         });
       };
-      const toggleToday = (sessionId, inToday) => {
-        if (inToday) removeFromToday(sessionId);
+      const requestTodayChange = (sessionId, inToday) => {
+        setPendingToday({ sessionId, action: inToday ? 'remove' : 'add' });
+      };
+      const cancelTodayChange = (sessionId) => {
+        refocusTodayRef.current = sessionId;
+        setPendingToday(null);
+      };
+      const confirmTodayChange = (sessionId, action) => {
+        refocusTodayRef.current = sessionId;
+        setPendingToday(null);
+        if (action === 'remove') removeFromToday(sessionId);
         else addToToday(sessionId);
       };
       const showAllFromEmpty = () => {
@@ -916,6 +1059,9 @@ window.__ModuleLoader__.load({
       const rows = prefs.mode === 'today' ? todayRows : allRows;
       const shown = layout.canShow && !prefs.collapsed;
       const loading = sessionsPhase !== 'ready' || workspacesPhase !== 'ready';
+      React.useEffect(() => {
+        setPendingToday(null);
+      }, [prefs.mode, shown]);
 
       // The shipped 0.3.0 shell has slots for three columns, not for a fourth.
       // This overlay-owned column measures the live sidebar and makes room by
@@ -1099,6 +1245,7 @@ window.__ModuleLoader__.load({
       }, [layout.canShow, layout.header]);
 
 
+
       const tabButton = (mode, labelKey, count) => h('button', {
         type: 'button',
         className: 'dsct-tab',
@@ -1132,7 +1279,11 @@ window.__ModuleLoader__.load({
                 onOpen: (id) => { openSession(id); },
                 getTriggerProps,
                 inToday,
-                onToggleToday: (sessionId) => { toggleToday(sessionId, inToday); },
+                todayPending: pendingToday,
+                confirmRef: pendingToday && pendingToday.sessionId === row.id ? confirmTodayRef : undefined,
+                onRequestToday: requestTodayChange,
+                onConfirmToday: confirmTodayChange,
+                onCancelToday: cancelTodayChange,
               });
             })));
       }
