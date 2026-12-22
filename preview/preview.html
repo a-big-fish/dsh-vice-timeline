@@ -80,9 +80,12 @@
   .vt-tab.active .vt-count { color: var(--brand); background: rgba(47,111,228,.12); }
   .vt-body { flex: 1; min-height: 0; padding: 2px 8px 14px; }
   .vt-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
-  .vt-row { position: relative; display: flex; flex-direction: column; gap: 3px; width: 100%; min-width: 0; margin: 0; padding: 8px 10px 8px 9px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .vt-list li { position: relative; min-width: 0; }
+  .vt-row { position: relative; display: flex; flex-direction: column; gap: 3px; width: 100%; min-width: 0; margin: 0; padding: 8px 84px 8px 9px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .vt-row.current { background: rgba(47,111,228,.10); }
   .vt-row.current::before { content: ""; position: absolute; left: 2px; top: 12px; bottom: 12px; width: 2px; border-radius: 999px; background: var(--brand); }
+  .vt-row-action { position: absolute; right: 6px; top: 50%; z-index: 2; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 24px; max-width: 76px; padding: 0 6px; overflow: hidden; border: 0; border-radius: 6px; background: rgba(30,36,48,.07); color: var(--label-secondary); font: inherit; font-size: 10px; font-weight: 500; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
+  .vt-row-action.add { background: rgba(47,111,228,.10); color: var(--brand); }
   .vt-row-meta { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--label-secondary); font-size: 11px; line-height: 16px; }
   .vt-row-workspace { flex: 0 1 auto; max-width: 100%; min-width: 0; display: inline-flex; align-items: center; gap: 3px; overflow: hidden; white-space: nowrap; height: 17px; padding: 0 5px; border-radius: 4px; background: rgba(30,36,48,.06); color: var(--label-secondary); font-size: 10px; font-weight: 500; line-height: 17px; }
   .vt-row.current .vt-row-workspace { color: var(--label-primary); background: rgba(30,36,48,.08); }
@@ -350,7 +353,7 @@
         <span class="vt-row-title">${row.title}</span>
         <span class="vt-row-time">${row.time}</span>
       </span>
-    </button></li>`).join('');
+    </button><button class="vt-row-action" type="button">Remove</button></li>`).join('');
 
   if (new URLSearchParams(location.search).get('menu') === '1') {
     document.body.classList.add('show-menu');

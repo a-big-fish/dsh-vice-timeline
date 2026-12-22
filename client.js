@@ -20,6 +20,10 @@ window.__ModuleLoader__.load({
       'empty.all': '还没有对话',
       'empty.today.hint': '以前项目的对话还在「所有对话」里',
       'empty.action': '查看所有对话',
+      'today.add': '添加到今日对话',
+      'today.remove': '移出今日对话',
+      'today.add.title': '在「今日对话」中显示这个会话（仅今天有效）',
+      'today.remove.title': '从「今日对话」中移出这个会话（仅今天有效，仍保留在「所有对话」）',
       'toggle.hide': '隐藏时间线',
       'toggle.show': '展开时间线',
       'heading.collapse': '点击收起 Vice Timeline',
@@ -43,6 +47,10 @@ window.__ModuleLoader__.load({
       'empty.all': 'No chats yet',
       'empty.today.hint': 'Conversations from earlier projects are in All chats',
       'empty.action': 'View all chats',
+      'today.add': 'Add to Today',
+      'today.remove': 'Remove',
+      'today.add.title': 'Show this chat in Today for the rest of the day',
+      'today.remove.title': 'Hide this chat from Today for the rest of the day; it stays in All chats',
       'toggle.hide': 'Hide timeline',
       'toggle.show': 'Show timeline',
       'heading.collapse': 'Collapse Vice Timeline',
@@ -207,7 +215,11 @@ window.__ModuleLoader__.load({
   list-style: none;
 }
 .dsct-list-item {
+  position: relative;
   min-width: 0;
+}
+.dsct-list-item--action .dsct-row {
+  padding-right: 84px;
 }
 .dsct-row {
   position: relative;
@@ -252,6 +264,49 @@ window.__ModuleLoader__.load({
 }
 .dsct-row[data-current="true"]:hover {
   background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
+}
+.dsct-row-action {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  z-index: 2;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 24px;
+  max-width: 76px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.dsct-row-action:hover {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+.dsct-row-action:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -2px;
+}
+.dsct-row-action[data-today-action="add"] {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
+  color: var(--dsw-alias-brand-primary);
+}
+.dsct-row-action[data-today-action="add"]:hover {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+  color: var(--dsw-alias-brand-primary);
 }
 .dsct-row-top {
   display: flex;
@@ -449,21 +504,36 @@ window.__ModuleLoader__.load({
   50% { opacity: 0.35; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dsct-tab, .dsct-row, .dsct-toggle, .dsct-heading { transition: none; }
+  .dsct-tab, .dsct-row, .dsct-row-action, .dsct-toggle, .dsct-heading { transition: none; }
   .dsct-dot--running { animation: none; }
 }
 `;
 
-    function readPrefs() {
+    function localDayKey(value) {
+      const date = new Date(value);
+      return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+    }
+
+    function normalizeIdList(value) {
+      if (!Array.isArray(value)) return [];
+      return [...new Set(value.filter((id) => typeof id === 'string'))];
+    }
+
+    function readPrefs(nowValue) {
+      const todayKey = localDayKey(typeof nowValue === 'number' ? nowValue : Date.now());
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         const saved = raw ? JSON.parse(raw) : null;
+        const sameDay = !!saved && saved.todayKey === todayKey;
         return {
           mode: saved && saved.mode === 'all' ? 'all' : 'today',
           collapsed: !!(saved && saved.collapsed === true),
+          todayKey,
+          todayAdds: sameDay ? normalizeIdList(saved.todayAdds) : [],
+          todayRemovals: sameDay ? normalizeIdList(saved.todayRemovals) : [],
         };
       } catch (error) {
-        return { mode: 'today', collapsed: false };
+        return { mode: 'today', collapsed: false, todayKey, todayAdds: [], todayRemovals: [] };
       }
     }
 
@@ -473,6 +543,18 @@ window.__ModuleLoader__.load({
       } catch (error) {
         // Preferences are a convenience; the timeline still works without storage.
       }
+    }
+
+    function selectTodayRows(allRows, bounds, prefs, dayKey) {
+      const key = dayKey || localDayKey(bounds.now);
+      const sameDay = !!prefs && prefs.todayKey === key;
+      const added = sameDay && Array.isArray(prefs.todayAdds) ? new Set(prefs.todayAdds) : new Set();
+      const removed = sameDay && Array.isArray(prefs.todayRemovals) ? new Set(prefs.todayRemovals) : new Set();
+      return allRows.filter((row) => {
+        if (added.has(row.id)) return true;
+        if (removed.has(row.id)) return false;
+        return row.updatedAt >= bounds.todayStart && row.updatedAt < bounds.tomorrowStart;
+      });
     }
 
     function basename(path) {
@@ -657,7 +739,9 @@ window.__ModuleLoader__.load({
       }));
     }
 
-    function TimelineRow({ row, current, status, t, bounds, onOpen, getTriggerProps }) {
+    function TimelineRow({
+      row, current, status, t, bounds, onOpen, getTriggerProps, inToday, onToggleToday,
+    }) {
       const titleText = row.title + (row.workspace ? '\n' + row.workspace : '')
         + '\n' + new Date(row.updatedAt).toLocaleString()
         + (status ? ' · ' + t(status.key) : '');
@@ -666,7 +750,9 @@ window.__ModuleLoader__.load({
         kind: 'session',
         value: { sessionId: row.id, displayTitle: row.storedTitle },
       });
-      return h('li', { className: 'dsct-list-item' },
+      const todayActionLabel = inToday ? t('today.remove') : t('today.add');
+      const todayActionTitle = inToday ? t('today.remove.title') : t('today.add.title');
+      return h('li', { className: 'dsct-list-item dsct-list-item--action' },
         h('button', {
           type: 'button',
           className: 'dsct-row',
@@ -686,7 +772,16 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dsct-dot-slot' },
             status ? h('span', { className: 'dsct-dot dsct-dot--' + status.tone, 'aria-hidden': 'true' }) : null),
           h('span', { className: 'dsct-row-title' }, row.title),
-          h('span', { className: 'dsct-row-time' }, formatRowTime(row.updatedAt, bounds, t)))));
+          h('span', { className: 'dsct-row-time' }, formatRowTime(row.updatedAt, bounds, t)))),
+        h('button', {
+          type: 'button',
+          className: 'dsct-row-action',
+          'data-today-action': inToday ? 'remove' : 'add',
+          title: todayActionTitle,
+          'aria-label': todayActionLabel + ': ' + row.title,
+          onClick: () => { onToggleToday(row.id); },
+          ...triggerProps,
+        }, todayActionLabel));
     }
 
     function EmptyTimeline({ mode, t, onShowAll }) {
@@ -722,6 +817,7 @@ window.__ModuleLoader__.load({
       const bodyRef = React.useRef(null);
       const focusModeRef = React.useRef(null);
       const focusToggleAfterCollapseRef = React.useRef(false);
+      const todayKey = localDayKey(now);
 
       React.useEffect(() => { writePrefs(prefs); }, [prefs]);
       React.useEffect(() => {
@@ -744,6 +840,12 @@ window.__ModuleLoader__.load({
         focusToggleAfterCollapseRef.current = false;
         if (toggleRef.current) toggleRef.current.focus();
       }, [prefs.collapsed]);
+      React.useEffect(() => {
+        if (prefs.todayKey === todayKey) return;
+        setPrefs((previous) => (previous.todayKey === todayKey
+          ? previous
+          : { ...previous, todayKey, todayAdds: [], todayRemovals: [] }));
+      }, [todayKey, prefs.todayKey]);
 
       const setMode = (mode) => {
         setPrefs((previous) => (previous.mode === mode ? previous : { ...previous, mode }));
@@ -754,6 +856,40 @@ window.__ModuleLoader__.load({
       const collapseFromHeading = () => {
         focusToggleAfterCollapseRef.current = true;
         setPrefs((previous) => (previous.collapsed ? previous : { ...previous, collapsed: true }));
+      };
+      const freshTodayPrefs = (previous) => {
+        const key = localDayKey(Date.now());
+        return previous.todayKey === key
+          ? previous
+          : { ...previous, todayKey: key, todayAdds: [], todayRemovals: [] };
+      };
+      const addToToday = (sessionId) => {
+        setPrefs((previous) => {
+          const base = freshTodayPrefs(previous);
+          const adds = Array.isArray(base.todayAdds) ? base.todayAdds : [];
+          const removals = Array.isArray(base.todayRemovals) ? base.todayRemovals : [];
+          return {
+            ...base,
+            todayAdds: adds.includes(sessionId) ? adds : [...adds, sessionId],
+            todayRemovals: removals.filter((id) => id !== sessionId),
+          };
+        });
+      };
+      const removeFromToday = (sessionId) => {
+        setPrefs((previous) => {
+          const base = freshTodayPrefs(previous);
+          const adds = Array.isArray(base.todayAdds) ? base.todayAdds : [];
+          const removals = Array.isArray(base.todayRemovals) ? base.todayRemovals : [];
+          return {
+            ...base,
+            todayAdds: adds.filter((id) => id !== sessionId),
+            todayRemovals: removals.includes(sessionId) ? removals : [...removals, sessionId],
+          };
+        });
+      };
+      const toggleToday = (sessionId, inToday) => {
+        if (inToday) removeFromToday(sessionId);
+        else addToToday(sessionId);
       };
       const showAllFromEmpty = () => {
         focusModeRef.current = 'all';
@@ -770,9 +906,13 @@ window.__ModuleLoader__.load({
       );
       const bounds = dayBounds(now);
       const todayRows = React.useMemo(
-        () => allRows.filter((row) => row.updatedAt >= bounds.todayStart && row.updatedAt < bounds.tomorrowStart),
-        [allRows, bounds.todayStart, bounds.tomorrowStart],
+        () => selectTodayRows(allRows, bounds, prefs, todayKey),
+        [
+          allRows, bounds.todayStart, bounds.tomorrowStart, todayKey,
+          prefs.todayKey, prefs.todayAdds, prefs.todayRemovals,
+        ],
       );
+      const todayIds = React.useMemo(() => new Set(todayRows.map((row) => row.id)), [todayRows]);
       const rows = prefs.mode === 'today' ? todayRows : allRows;
       const shown = layout.canShow && !prefs.collapsed;
       const loading = sessionsPhase !== 'ready' || workspacesPhase !== 'ready';
@@ -958,6 +1098,7 @@ window.__ModuleLoader__.load({
         };
       }, [layout.canShow, layout.header]);
 
+
       const tabButton = (mode, labelKey, count) => h('button', {
         type: 'button',
         className: 'dsct-tab',
@@ -979,16 +1120,21 @@ window.__ModuleLoader__.load({
       } else {
         content = h('div', { className: 'dsct-body', ref: bodyRef },
           h('ul', { className: 'dsct-list' },
-            rows.map((row) => h(TimelineRow, {
-              key: row.id,
-              row,
-              current: row.id === currentId,
-              status: statusOf(row.summary, statuses, list),
-              t,
-              bounds,
-              onOpen: (id) => { openSession(id); },
-              getTriggerProps,
-            }))));
+            rows.map((row) => {
+              const inToday = todayIds.has(row.id);
+              return h(TimelineRow, {
+                key: row.id,
+                row,
+                current: row.id === currentId,
+                status: statusOf(row.summary, statuses, list),
+                t,
+                bounds,
+                onOpen: (id) => { openSession(id); },
+                getTriggerProps,
+                inToday,
+                onToggleToday: (sessionId) => { toggleToday(sessionId, inToday); },
+              });
+            })));
       }
 
       return h(React.Fragment, null,
@@ -1071,7 +1217,10 @@ window.__ModuleLoader__.load({
           inject: () => ({ openSession }),
         }, DockBoundary));
       },
-      __test: { readPrefs, writePrefs, basename, workspaceLabel, deriveRows, currentRowSessionId, dayBounds, formatRowTime, statusOf, sameLayout },
+      __test: {
+        readPrefs, writePrefs, basename, workspaceLabel, deriveRows, currentRowSessionId,
+        dayBounds, formatRowTime, statusOf, sameLayout, localDayKey, normalizeIdList, selectTodayRows,
+      },
     };
   },
 });

@@ -56,6 +56,21 @@ assert.equal(JSON.stringify(todayRows.map((row) => row.id)), JSON.stringify(['to
 assert.equal(todayRows[0].updatedAt > todayRows[1].updatedAt, true)
 assert.equal(todayRows.every((row) => new Date(row.updatedAt).toDateString() === new Date(now).toDateString()), true)
 
+const todayKey = logic.localDayKey(now)
+assert.equal(todayKey, '2026-12-21')
+const overriddenToday = logic.selectTodayRows(
+  rows, bounds, { todayKey, todayAdds: ['old'], todayRemovals: ['today-early'] }, todayKey,
+)
+assert.equal(JSON.stringify(overriddenToday.map((row) => row.id)), JSON.stringify(['today-late', 'old']))
+const staleOverrides = logic.selectTodayRows(
+  rows, bounds, { todayKey: '2026-12-20', todayAdds: ['old'], todayRemovals: ['today-early'] }, todayKey,
+)
+assert.equal(JSON.stringify(staleOverrides.map((row) => row.id)), JSON.stringify(['today-late', 'today-early']))
+const addWinsOverlap = logic.selectTodayRows(
+  rows, bounds, { todayKey, todayAdds: ['old'], todayRemovals: ['old'] }, todayKey,
+)
+assert.equal(JSON.stringify(addWinsOverlap.map((row) => row.id)), JSON.stringify(['today-late', 'today-early', 'old']))
+
 assert.equal(logic.currentRowSessionId(list), 'today-early')
 const subActive = structuredClone(list)
 subActive.byId['today-early'].retainedBy = {}
@@ -101,9 +116,18 @@ sandbox.window.localStorage = {
   getItem(key) { return values.has(key) ? values.get(key) : null },
   setItem(key, value) { values.set(key, value) },
 }
-logic.writePrefs({ mode: 'all', collapsed: true })
-assert.equal(JSON.stringify(logic.readPrefs()), JSON.stringify({ mode: 'all', collapsed: true }))
+logic.writePrefs({
+  mode: 'all', collapsed: true, todayKey, todayAdds: ['old', 'old', 42], todayRemovals: ['today-early'],
+})
+assert.equal(JSON.stringify(logic.readPrefs(now)), JSON.stringify({
+  mode: 'all', collapsed: true, todayKey, todayAdds: ['old'], todayRemovals: ['today-early'],
+}))
+assert.equal(JSON.stringify(logic.readPrefs(day(15, 0, 1))), JSON.stringify({
+  mode: 'all', collapsed: true, todayKey: '2026-12-22', todayAdds: [], todayRemovals: [],
+}))
 sandbox.window.localStorage.setItem('dsh.vice-timeline.preferences.v1', '{bad json')
-assert.equal(JSON.stringify(logic.readPrefs()), JSON.stringify({ mode: 'today', collapsed: false }))
+assert.equal(JSON.stringify(logic.readPrefs(now)), JSON.stringify({
+  mode: 'today', collapsed: false, todayKey, todayAdds: [], todayRemovals: [],
+}))
 
-console.log('logic tests passed: 27 assertions')
+console.log('logic tests passed: 34 assertions')

@@ -20,11 +20,12 @@ The native DSH sidebar is workspace-first. That is the right way to manage proje
 - **Today / All chats** in that order, each with a live count:
   - **Today** shows conversations whose latest user prompt falls on the local calendar day, newest first.
   - **All chats** shows all openable conversations, newest first. Pinned sessions are not moved out of time order.
+- **Today overrides for the current day**: in **All chats**, every row not currently in Today has an **Add to Today** side button; once included, the same button becomes **Remove from Today**. In **Today**, every row has **Remove from Today**. Removing a natural Today row hides it from Today while keeping it in All chats, where it can be added back. Added rows stay in the normal newest-first order rather than being pinned. Overrides are stored for the current local date only and reset automatically on the next day.
 - **Workspace label inside each title block**: a small folder tag sits above the title, so mixed-project rows remain easy to identify. Long names are ellipsized with the full name on hover.
 - **Native right-click session menu**: right-click a row (or press the Context Menu key / Shift+F10) to use DSH's own session actions. The menu includes **Mark as unread / Mark as read** and **Rename**, plus the native pin, fork, Copy Session ID, open-in-app and archive actions. The rename dialog and read state are the official DSH ones.
 - **Two ways to collapse**: click the far-right toggle in the native workspace header row, or click the Vice Timeline title block itself. The far-right control stays available to expand again; keyboard focus moves to it when the title is used. The native search, view-options and add-workspace icons keep their styles and spacing; the row simply makes a 32px slot for the toggle.
 - **Automatic space handling**: when the native sidebar search opens, the sidebar collapses to its rail, or the center column would get less than about 420px, the timeline temporarily yields its width and returns according to the saved preference.
-- **Preference memory**: Today / All and collapsed state live in browser `localStorage`.
+- **Preference memory**: Today / All, collapsed state and today-only additions/removals live in browser `localStorage`.
 - **Theme-aware styling**: colors come from DSH's theme tokens, with light/dark and reduced-motion support.
 - **Status at a glance**: running (including a running direct subagent), waiting interaction, completed-unread and failed states use both a colored dot and a neutral label. The active conversation is highlighted only while a conversation view is active.
 - **Loading state**: before the session and workspace lists arrive, counts show `…` and the column says it is loading instead of claiming there are no conversations.
@@ -48,7 +49,7 @@ The package also ships as an ordinary DSH bundle (`dsh.bundle.patch`), so a Git 
 ## Compatibility
 
 - Declared range: `^0.3.0-rc.4`.
-- Verified on **DSH 0.3.0-rc.4, Windows Desktop**: bundle load and client-slot activation, column/center measurements, Today and All counts (51 total / 5 for today on the test profile), tab switching, title and button collapse plus restore, preference persistence, native search hide/restore, right-click menu content, workspace-label resolution, and sidebar drag-handle hit testing.
+- Verified on **DSH 0.3.0-rc.4, Windows Desktop**: bundle load and client-slot activation, column/center measurements, Today and All counts and live updates, tab switching, title and button collapse plus restore, preference persistence, native search hide/restore, right-click menu content, workspace-label resolution, sidebar drag-handle hit testing, and the full Today override round-trip (add an older chat from All, see it in Today, remove it, verify natural Today removal/restore, and verify persisted state restores to baseline).
 - DSH 0.3.0-rc.4 does not expose an official slot for a fourth column. Vice Timeline renders from `shell.overlay` and bridges the gap using these host markup details:
   - the parent of `[data-shell-overlay]` is the AppFrame;
   - `[data-sidebar-workspace-header]` resolves up to the AppFrame's direct sidebar-column child;
@@ -82,7 +83,7 @@ node --check client.js
 node tests/logic.test.mjs
 ```
 
-The test suite covers filtering, workspace labels, ordering, day boundaries, status precedence (including running subagents), and preference storage.
+The test suite covers filtering, workspace labels, ordering, day boundaries, status precedence (including running subagents), per-day Today additions/removals (including stale-day reset), and preference storage.
 
 ## Files
 
