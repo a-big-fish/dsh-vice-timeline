@@ -86,6 +86,9 @@
   .vt-row.current::before { content: ""; position: absolute; left: 2px; top: 12px; bottom: 12px; width: 2px; border-radius: 999px; background: var(--brand); }
   .vt-row-action { position: absolute; right: 6px; top: 50%; z-index: 2; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 24px; max-width: 76px; padding: 0 6px; overflow: hidden; border: 0; border-radius: 6px; background: rgba(30,36,48,.07); color: var(--label-secondary); font: inherit; font-size: 10px; font-weight: 500; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
   .vt-row-action.add { background: rgba(47,111,228,.10); color: var(--brand); }
+  .vt-section-heading { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; padding: 12px 10px 4px; border-top: 0.5px solid var(--line); color: var(--label-secondary); font-size: 11px; font-weight: 600; line-height: 16px; }
+  .vt-section-heading::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--success); }
+  .vt-section-count { margin-left: auto; color: var(--label-secondary); font-size: 10px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .vt-row-meta { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--label-secondary); font-size: 11px; line-height: 16px; }
   .vt-row-workspace { flex: 0 1 auto; max-width: 100%; min-width: 0; display: inline-flex; align-items: center; gap: 3px; overflow: hidden; white-space: nowrap; height: 17px; padding: 0 5px; border-radius: 4px; background: rgba(30,36,48,.06); color: var(--label-secondary); font-size: 10px; font-weight: 500; line-height: 17px; }
   .vt-row.current .vt-row-workspace { color: var(--label-primary); background: rgba(30,36,48,.08); }
@@ -217,12 +220,13 @@
           <span class="vt-title">Vice Timeline</span>
         </button>
         <div class="vt-tabs" role="group" aria-label="Conversation range">
-          <button class="vt-tab active">Today<span class="vt-count">5</span></button>
+          <button class="vt-tab active">Today<span class="vt-count">6</span></button>
           <button class="vt-tab">All chats<span class="vt-count">51</span></button>
         </div>
       </div>
       <div class="vt-body">
         <ul class="vt-list" id="timelineList"></ul>
+        <div id="unreadSection"></div>
       </div>
     </aside>
 
@@ -354,6 +358,25 @@
         <span class="vt-row-time">${row.time}</span>
       </span>
     </button><button class="vt-row-action" type="button">Remove</button></li>`).join('');
+
+  document.getElementById('unreadSection').innerHTML = `
+    <div class="vt-section-heading" title="Unread conversations always stay in Today"><span>Unread</span><span class="vt-section-count">1</span></div>
+    <ul class="vt-list">
+      <li>
+        <button class="vt-row" type="button">
+          <span class="vt-row-meta">
+            <span class="vt-row-workspace"><span class="vt-row-workspace-icon"><svg class="ic"><use href="#i-folder"></use></svg></span><span class="vt-row-workspace-text">northstar-docs</span></span>
+            <span class="vt-row-state">Finished, unread</span>
+          </span>
+          <span class="vt-row-top">
+            <span class="vt-dot-slot"><span class="vt-dot success"></span></span>
+            <span class="vt-row-title">Audit accessibility labels for onboarding</span>
+            <span class="vt-row-time">Yesterday</span>
+          </span>
+        </button>
+        <button class="vt-row-action add" type="button">Add to Today</button>
+      </li>
+    </ul>`;
 
   if (new URLSearchParams(location.search).get('menu') === '1') {
     document.body.classList.add('show-menu');

@@ -28,6 +28,8 @@ window.__ModuleLoader__.load({
       'today.confirm.remove': '确认移出',
       'today.cancel': '取消',
       'today.confirm.hint': '再次确认后才会生效',
+      'unread.title': '未读',
+      'unread.hint': '未读会话始终保留在今日对话中',
       'toggle.hide': '隐藏时间线',
       'toggle.show': '展开时间线',
       'heading.collapse': '点击收起 Vice Timeline',
@@ -59,6 +61,8 @@ window.__ModuleLoader__.load({
       'today.confirm.remove': 'Confirm',
       'today.cancel': 'Cancel',
       'today.confirm.hint': 'Confirm to apply this change',
+      'unread.title': 'Unread',
+      'unread.hint': 'Unread conversations always stay in Today',
       'toggle.hide': 'Hide timeline',
       'toggle.show': 'Show timeline',
       'heading.collapse': 'Collapse Vice Timeline',
@@ -221,6 +225,38 @@ window.__ModuleLoader__.load({
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.dsct-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 4px;
+  padding: 12px 10px 4px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.dsct-section-heading--top {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 0;
+}
+.dsct-section-heading::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-success-primary);
+}
+.dsct-section-count {
+  margin-left: auto;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .dsct-list-item {
   position: relative;
@@ -615,6 +651,15 @@ window.__ModuleLoader__.load({
         if (removed.has(row.id)) return false;
         return row.updatedAt >= bounds.todayStart && row.updatedAt < bounds.tomorrowStart;
       });
+    }
+
+    function isUnreadStatus(status) {
+      return !!(status && (status.completionUnread || status.completionFailed));
+    }
+
+    function unreadRowsOutside(allRows, todayIds, statuses) {
+      if (!statuses || typeof statuses.get !== 'function') return [];
+      return allRows.filter((row) => !todayIds.has(row.id) && isUnreadStatus(statuses.get(row.id)));
     }
 
     function basename(path) {
@@ -1056,6 +1101,11 @@ window.__ModuleLoader__.load({
         ],
       );
       const todayIds = React.useMemo(() => new Set(todayRows.map((row) => row.id)), [todayRows]);
+      const unreadExtraRows = React.useMemo(
+        () => unreadRowsOutside(allRows, todayIds, statuses),
+        [allRows, todayIds, statuses],
+      );
+      const todayViewCount = todayRows.length + unreadExtraRows.length;
       const rows = prefs.mode === 'today' ? todayRows : allRows;
       const shown = layout.canShow && !prefs.collapsed;
       const loading = sessionsPhase !== 'ready' || workspacesPhase !== 'ready';
@@ -1245,7 +1295,6 @@ window.__ModuleLoader__.load({
       }, [layout.canShow, layout.header]);
 
 
-
       const tabButton = (mode, labelKey, count) => h('button', {
         type: 'button',
         className: 'dsct-tab',
@@ -1255,37 +1304,49 @@ window.__ModuleLoader__.load({
         onClick: () => { setMode(mode); },
       }, h('span', null, t(labelKey)), h('span', { className: 'dsct-count' }, loading ? '…' : String(count)));
 
+      const renderTimelineRow = (row) => {
+        const inToday = todayIds.has(row.id);
+        return h(TimelineRow, {
+          key: row.id,
+          row,
+          current: row.id === currentId,
+          status: statusOf(row.summary, statuses, list),
+          t,
+          bounds,
+          onOpen: (id) => { openSession(id); },
+          getTriggerProps,
+          inToday,
+          todayPending: pendingToday,
+          confirmRef: pendingToday && pendingToday.sessionId === row.id ? confirmTodayRef : undefined,
+          onRequestToday: requestTodayChange,
+          onConfirmToday: confirmTodayChange,
+          onCancelToday: cancelTodayChange,
+        });
+      };
+
       let content;
+      const showUnreadSection = prefs.mode === 'today' && unreadExtraRows.length > 0;
       if (loading) {
         content = h('div', { className: 'dsct-empty' },
           h('span', { className: 'dsct-empty-icon' }, h(TimelineGlyph, { size: 28 })),
           h('div', { className: 'dsct-empty-title' }, t('loading')));
-      } else if (rows.length === 0) {
+      } else if (rows.length === 0 && !showUnreadSection) {
         content = h(EmptyTimeline, {
           mode: prefs.mode, t, onShowAll: showAllFromEmpty,
         });
       } else {
         content = h('div', { className: 'dsct-body', ref: bodyRef },
-          h('ul', { className: 'dsct-list' },
-            rows.map((row) => {
-              const inToday = todayIds.has(row.id);
-              return h(TimelineRow, {
-                key: row.id,
-                row,
-                current: row.id === currentId,
-                status: statusOf(row.summary, statuses, list),
-                t,
-                bounds,
-                onOpen: (id) => { openSession(id); },
-                getTriggerProps,
-                inToday,
-                todayPending: pendingToday,
-                confirmRef: pendingToday && pendingToday.sessionId === row.id ? confirmTodayRef : undefined,
-                onRequestToday: requestTodayChange,
-                onConfirmToday: confirmTodayChange,
-                onCancelToday: cancelTodayChange,
-              });
-            })));
+          rows.length > 0 ? h('ul', { className: 'dsct-list' }, rows.map(renderTimelineRow)) : null,
+          showUnreadSection ? h(React.Fragment, null,
+            h('div', {
+              className: 'dsct-section-heading' + (rows.length === 0 ? ' dsct-section-heading--top' : ''),
+              role: 'heading',
+              'aria-level': 3,
+              title: t('unread.hint'),
+            },
+            h('span', null, t('unread.title')),
+            h('span', { className: 'dsct-section-count' }, String(unreadExtraRows.length))),
+            h('ul', { className: 'dsct-list' }, unreadExtraRows.map(renderTimelineRow))) : null);
       }
 
       return h(React.Fragment, null,
@@ -1333,7 +1394,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'dsct-heading-icon' }, h(TimelineGlyph, { size: 18 })),
             h('span', { className: 'dsct-title' }, t('title'))),
           h('div', { className: 'dsct-tabs', role: 'group', 'aria-label': t('mode.aria') },
-            tabButton('today', 'tab.today', todayRows.length),
+            tabButton('today', 'tab.today', todayViewCount),
             tabButton('all', 'tab.all', allRows.length))),
         content) : null);
     }
@@ -1371,6 +1432,7 @@ window.__ModuleLoader__.load({
       __test: {
         readPrefs, writePrefs, basename, workspaceLabel, deriveRows, currentRowSessionId,
         dayBounds, formatRowTime, statusOf, sameLayout, localDayKey, normalizeIdList, selectTodayRows,
+        isUnreadStatus, unreadRowsOutside,
       },
     };
   },

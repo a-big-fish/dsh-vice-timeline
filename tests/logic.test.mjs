@@ -100,6 +100,20 @@ assert.equal(JSON.stringify(logic.statusOf(parent, new Map([['child', { running:
 assert.equal(logic.statusOf(parent, new Map([['child', { running: false }]]), parentList), undefined)
 assert.equal(JSON.stringify(logic.statusOf(parent, new Map([['parent', { pendingInteraction: { kind: 'question' }, running: true }]]), parentList)), JSON.stringify({ tone: 'warn', key: 'status.waitingAnswer' }))
 
+const unreadStatuses = new Map([
+  ['today-late', { completionUnread: true }],
+  ['today-early', { completionUnread: true }],
+  ['yesterday', { completionUnread: true }],
+  ['old', { completionFailed: true }],
+])
+const mainTodayIds = new Set(['today-late', 'today-early'])
+assert.equal(JSON.stringify(logic.unreadRowsOutside(rows, mainTodayIds, unreadStatuses).map((row) => row.id)), JSON.stringify(['yesterday', 'old']))
+assert.equal(JSON.stringify(logic.unreadRowsOutside(rows, new Set(['today-late', 'today-early', 'yesterday', 'old']), unreadStatuses)), '[]')
+assert.equal(JSON.stringify(logic.unreadRowsOutside(rows, new Set(), new Map([['yesterday', { completionUnread: false }]]))), '[]')
+assert.equal(logic.isUnreadStatus({ completionUnread: true }), true)
+assert.equal(logic.isUnreadStatus({ completionFailed: true }), true)
+assert.equal(logic.isUnreadStatus({ running: true }), false)
+
 const translate = (key) => ({ 'time.yesterday': '昨天' }[key] || key)
 assert.equal(logic.formatRowTime(day(9, 7), bounds, translate), '09:07')
 assert.equal(logic.formatRowTime(day(23, 5, -1), bounds, translate), '昨天 23:05')
@@ -130,4 +144,4 @@ assert.equal(JSON.stringify(logic.readPrefs(now)), JSON.stringify({
   mode: 'today', collapsed: false, todayKey, todayAdds: [], todayRemovals: [],
 }))
 
-console.log('logic tests passed: 34 assertions')
+console.log('logic tests passed: 40 assertions')
