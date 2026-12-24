@@ -116,6 +116,12 @@ The two images under `assets/` are static, fictional demonstrations of the inter
 
 They are illustrative only and are intentionally not based on any real account data.
 
+## Listing authorization
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display this plugin's information on that site.
+
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
+
 ## Development
 
 ```powershell

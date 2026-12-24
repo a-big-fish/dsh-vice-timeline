@@ -115,6 +115,12 @@ Vice Timeline 不直接修改会话日志、工作区数据或模型请求，也
 
 仅用于说明效果，不包含任何真实账户数据。
 
+## 收录授权
+
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display this plugin's information on that site.
+
 ## 开发检查
 
 ```powershell
