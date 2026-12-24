@@ -1,8 +1,8 @@
 {
   "name": "dsh-vice-timeline",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
-  "description": "A second DSH sidebar column that keeps recent conversations from every workspace in view, with Today / All chats views, workspace labels, native right-click session actions, and collapse controls.",
+  "description": "A free, open-source DeepSeek Harness (DSH) sidebar plugin for cross-workspace recent conversations, with Today and All chats views, a persistent Unread inbox, confirmed Today controls, and native right-click session actions.",
   "license": "MIT",
   "author": {
     "name": "a-big-fish",
@@ -23,6 +23,14 @@
     "sidebar",
     "timeline",
     "recent-sessions",
+    "recent-conversations",
+    "conversation-history",
+    "cross-workspace",
+    "unread",
+    "unread-inbox",
+    "automation",
+    "today-view",
+    "all-chats",
     "workspace"
   ],
   "exports": {

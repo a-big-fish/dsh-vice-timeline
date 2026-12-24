@@ -230,7 +230,8 @@ window.__ModuleLoader__.load({
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 10px 0 4px;
+  /* Keep the Unread inbox at least three conversation rows below the main list. */
+  margin: 180px 0 4px;
   padding: 12px 10px 4px;
   border-top: 0.5px solid var(--dsw-alias-border-l1);
   color: var(--dsw-alias-label-secondary);
