@@ -1197,10 +1197,15 @@ window.__ModuleLoader__.load({
           const drawer = frame.hasAttribute('data-sidebar-drawer');
           const searchButton = header.querySelector('button[aria-expanded]');
           const searchExpanded = !!searchButton && searchButton.getAttribute('aria-expanded') === 'true';
+          // DSH's AppFrame has three tracks: sidebar | center | rightbar. With
+          // the third (right-hand) window open, yield the column automatically
+          // so the centre keeps usable width. The rightbar's collapse attribute
+          // is the authoritative state: it returns when that window closes.
+          const thirdWindowOpen = !frame.hasAttribute('data-rightbar-collapsed');
           // While native sidebar search is open, tuck the timeline away and
           // release its space: the search field owns the whole sidebar header.
           const sidebarWide = sidebarRect.width >= SIDEBAR_WIDE_MIN && !drawer
-            && !frame.hasAttribute('data-sidebar-collapsed') && !searchExpanded;
+            && !frame.hasAttribute('data-sidebar-collapsed') && !searchExpanded && !thirdWindowOpen;
           const canShow = sidebarWide && baseCenterWidth >= TIMELINE_WIDTH + MIN_CENTER_WIDTH;
           let toggleVisible = false;
           let toggleLeft = 0;
@@ -1258,7 +1263,7 @@ window.__ModuleLoader__.load({
           frameObserver.observe(frame, {
             childList: true,
             attributes: true,
-            attributeFilter: ['data-sidebar-drawer', 'data-sidebar-collapsed'],
+            attributeFilter: ['data-sidebar-drawer', 'data-sidebar-collapsed', 'data-rightbar-collapsed'],
           });
           sidebarObserver = new MutationObserver(schedule);
         }
