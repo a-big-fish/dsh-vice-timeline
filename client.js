@@ -791,6 +791,7 @@ window.__ModuleLoader__.load({
       height: 0,
       width: TIMELINE_WIDTH,
       canShow: false,
+      rightbarOpen: false,
       toggleVisible: false,
       toggleLeft: 0,
       toggleTop: 0,
@@ -805,6 +806,7 @@ window.__ModuleLoader__.load({
         && left.height === right.height
         && left.width === right.width
         && left.canShow === right.canShow
+        && left.rightbarOpen === right.rightbarOpen
         && left.toggleVisible === right.toggleVisible
         && left.toggleLeft === right.toggleLeft
         && left.toggleTop === right.toggleTop
@@ -947,6 +949,7 @@ window.__ModuleLoader__.load({
       const [now, setNow] = React.useState(() => Date.now());
       const [layout, setLayout] = React.useState(EMPTY_LAYOUT);
       const [pendingToday, setPendingToday] = React.useState(null);
+      const [rightbarOverride, setRightbarOverride] = React.useState(false);
       const markerRef = React.useRef(null);
       const toggleRef = React.useRef(null);
       const asideRef = React.useRef(null);
@@ -1031,6 +1034,15 @@ window.__ModuleLoader__.load({
         setPrefs((previous) => (previous.mode === mode ? previous : { ...previous, mode }));
       };
       const toggleCollapsed = () => {
+        if (layout.rightbarOpen) {
+          if (prefs.collapsed) {
+            setPrefs((previous) => ({ ...previous, collapsed: false }));
+            setRightbarOverride(true);
+          } else {
+            setRightbarOverride((previous) => !previous);
+          }
+          return;
+        }
         setPrefs((previous) => ({ ...previous, collapsed: !previous.collapsed }));
       };
       const collapseFromHeading = () => {
@@ -1108,11 +1120,15 @@ window.__ModuleLoader__.load({
       );
       const todayViewCount = todayRows.length + unreadExtraRows.length;
       const rows = prefs.mode === 'today' ? todayRows : allRows;
-      const shown = layout.canShow && !prefs.collapsed;
+      const autoCollapsed = layout.rightbarOpen && !rightbarOverride;
+      const shown = layout.canShow && !prefs.collapsed && !autoCollapsed;
       const loading = sessionsPhase !== 'ready' || workspacesPhase !== 'ready';
       React.useEffect(() => {
         setPendingToday(null);
       }, [prefs.mode, shown]);
+      React.useEffect(() => {
+        setRightbarOverride(false);
+      }, [layout.rightbarOpen]);
 
       // The shipped 0.3.0 shell has slots for three columns, not for a fourth.
       // This overlay-owned column measures the live sidebar and makes room by
@@ -1198,14 +1214,15 @@ window.__ModuleLoader__.load({
           const searchButton = header.querySelector('button[aria-expanded]');
           const searchExpanded = !!searchButton && searchButton.getAttribute('aria-expanded') === 'true';
           // DSH's AppFrame has three tracks: sidebar | center | rightbar. With
-          // the third (right-hand) window open, yield the column automatically
-          // so the centre keeps usable width. The rightbar's collapse attribute
-          // is the authoritative state: it returns when that window closes.
-          const thirdWindowOpen = !frame.hasAttribute('data-rightbar-collapsed');
+          // the third (right-hand) window open, the component auto-collapses
+          // the column while keeping its toggle available. The rightbar's
+          // collapse attribute is the authoritative state: it returns when that
+          // window closes.
+          const rightbarOpen = !frame.hasAttribute('data-rightbar-collapsed');
           // While native sidebar search is open, tuck the timeline away and
           // release its space: the search field owns the whole sidebar header.
           const sidebarWide = sidebarRect.width >= SIDEBAR_WIDE_MIN && !drawer
-            && !frame.hasAttribute('data-sidebar-collapsed') && !searchExpanded && !thirdWindowOpen;
+            && !frame.hasAttribute('data-sidebar-collapsed') && !searchExpanded;
           const canShow = sidebarWide && baseCenterWidth >= TIMELINE_WIDTH + MIN_CENTER_WIDTH;
           let toggleVisible = false;
           let toggleLeft = 0;
@@ -1245,6 +1262,7 @@ window.__ModuleLoader__.load({
             height: Math.round(sidebarRect.height),
             width: TIMELINE_WIDTH,
             canShow,
+            rightbarOpen,
             toggleVisible,
             toggleLeft,
             toggleTop,
@@ -1366,13 +1384,13 @@ window.__ModuleLoader__.load({
           type: 'button',
           className: 'dsct-toggle',
           style: { left: layout.toggleLeft + 'px', top: layout.toggleTop + 'px' },
-          title: t(prefs.collapsed ? 'toggle.show' : 'toggle.hide'),
-          'aria-label': t(prefs.collapsed ? 'toggle.show' : 'toggle.hide'),
-          'aria-expanded': !prefs.collapsed,
+          title: t(shown ? 'toggle.hide' : 'toggle.show'),
+          'aria-label': t(shown ? 'toggle.hide' : 'toggle.show'),
+          'aria-expanded': shown,
           'aria-controls': 'dsh-vice-timeline-column',
           'data-dsh-vice-timeline-toggle': '',
           onClick: toggleCollapsed,
-        }, h(CollapseGlyph, { collapsed: prefs.collapsed, size: 16 })) : null,
+        }, h(CollapseGlyph, { collapsed: !shown, size: 16 })) : null,
         shown ? h('aside', {
           ref: asideRef,
           id: 'dsh-vice-timeline-column',
