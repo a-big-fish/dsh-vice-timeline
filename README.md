@@ -84,19 +84,20 @@ Vice Timeline does not directly modify session logs, workspace data, or model re
 
 ### Which DSH versions and platforms are supported?
 
-The declared engine range is `^0.3.0-rc.4`. It is verified on **DSH 0.3.0-rc.4 on Windows Desktop**, where it needs no build step. The layout bridge follows the 0.3.0-rc.4 shell DOM and hides safely if that structure is not found. macOS and browser-only profiles have not been pixel-tested.
+The declared engine range is `>=0.3.0-rc.4 <0.5.0-0`. It is verified on **DSH 0.3.0-rc.4 on Windows Desktop** and **DSH 0.4.0-rc.1 with the Windows Web profile**, where it needs no build step. The layout bridge follows the 0.3.0-rc.4 / 0.4.0-rc.1 shell DOM and hides safely if that structure is not found. macOS and narrow/mobile layouts have not been pixel-tested.
 
 ## Compatibility
 
-- Declared range: `^0.3.0-rc.4`.
+- Declared range: `>=0.3.0-rc.4 <0.5.0-0`.
 - Verified on **DSH 0.3.0-rc.4, Windows Desktop**: bundle load and client-slot activation, column/center measurements, Today and All counts and live updates, tab switching, title and button collapse plus restore, preference persistence, native search hide/restore, right-click menu content, workspace-label resolution, sidebar drag-handle hit testing, and the full Today override round-trip with confirmation: request add (count and storage unchanged) → cancel → request add → Confirm → persisted → request remove → cancel → request remove → Confirm → natural Today remove/restore with Confirm → restore baseline. Also verified via the native **Mark as unread / Mark as read** menu: marking an old read row unread made Today grow from 4 to 5 via the new **Unread** section; promoting it into the main list kept the count at 5; removing it moved it back into Unread (still 5); marking it read returned Today to 4.
-- DSH 0.3.0-rc.4 does not expose an official slot for a fourth column. Vice Timeline renders from `shell.overlay` and bridges the gap using these host markup details:
+- Verified on **DSH 0.4.0-rc.1, Windows Web profile** (bundled Node 24.22.3 runtime; headless Chromium at 1700×1000): installed `dsh-vice-timeline` 1.4.0 from the GitHub archive at commit `13ce118`, confirmed the second column rendered with `margin-left: 300px` and header `padding-right: 33px`, the toggle collapsed (releasing both values) and expanded it again, Today/All tabs showed `Today 1 / All chats 38` and switched correctly, and the native right-click menu opened with Pin, Rename, Mark as unread, Fork, Copy Session ID, Open in app, and Archive. Disabling the plugin removed the column and toggle and restored the center's `margin-left` and the sidebar header's `padding-right` to empty inline values.
+- DSH 0.3.0-rc.4 and 0.4.0-rc.1 do not expose an official slot for a fourth column. Vice Timeline renders from `shell.overlay` and bridges the gap using these host markup details:
   - the parent of `[data-shell-overlay]` is the AppFrame;
   - `[data-sidebar-workspace-header]` resolves up to the AppFrame's direct sidebar-column child;
   - that column's `nextElementSibling` is the center column; the plugin temporarily adds `margin-left` and restores it on teardown;
   - the workspace header temporarily gets `padding-right` while the toggle is visible; the header's original inline value is restored when the plugin hides or unloads.
 - If the expected host structure or metrics are absent, the column stays hidden and the center column is left untouched. A future AppFrame change may require updating this bridge.
-- Currently verified on Windows Desktop only. The layout is not pixel-tested on macOS vibrancy or in browser-only profiles.
+- Verified on Windows: DSH Desktop 0.3.0-rc.4 and the DSH Web profile UI 0.4.0-rc.1. The layout is not pixel-tested on macOS vibrancy, narrow window widths, or mobile layouts.
 
 ## Scope and privacy
 
