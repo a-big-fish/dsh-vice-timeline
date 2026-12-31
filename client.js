@@ -857,7 +857,7 @@ window.__ModuleLoader__.load({
       const workspaceText = row.workspace || t('workspace.none');
       const triggerProps = getTriggerProps({
         kind: 'session',
-        value: { sessionId: row.id, displayTitle: row.storedTitle },
+        value: { sessionId: row.id, displayTitle: row.title },
       });
       const todayActionLabel = inToday ? t('today.remove') : t('today.add');
       const todayActionTitle = inToday ? t('today.remove.title') : t('today.add.title');
